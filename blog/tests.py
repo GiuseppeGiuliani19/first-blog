@@ -107,6 +107,22 @@ class BlogTests(TestCase):
         self.assertContains(page, 'Troppi post')
         self.assertEqual(Post.objects.filter(author=self.b).count(), 20)
 
+    def test_post_text_has_a_maximum_length(self):
+        self.client.force_login(self.a)
+        too_long, longest = 'x' * 20_001, 'x' * 20_000
+        for url in ('/post/new/', f'/post/{self.draft.pk}/edit/'):
+            self.assertContains(self.client.post(url, {'title': 'Lungo', 'text': too_long}), '20000')
+        self.assertFalse(Post.objects.filter(title='Lungo').exists())
+        self.client.post('/post/new/', {'title': 'Lungo', 'text': longest})
+        self.assertEqual(Post.objects.get(title='Lungo').text, longest)
+
+    def test_posts_json_has_only_the_latest(self):
+        Post.objects.bulk_create(Post(author=self.a, title=f'Numero {n}', text='x', published_date=timezone.now()) for n in range(25))
+        page = self.client.get('/posts')
+        self.assertEqual(len(page.json()), 20)
+        self.assertContains(page, 'Numero 24')
+        self.assertNotContains(page, 'primo post')
+
     def test_sending_to_the_chain_keeps_later_changes(self):
         gone = Post.objects.create(author=self.a, title='Via', text='x', published_date=timezone.now())
 

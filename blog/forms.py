@@ -8,10 +8,12 @@ from .models import Comment, Post
 
 
 class PostForm(forms.ModelForm):
+    text = forms.CharField(label='Testo', max_length=20_000, widget=forms.Textarea)
+
     class Meta:
         model = Post
         fields = ('title', 'text')
-        labels = {'title': 'Titolo', 'text': 'Testo'}
+        labels = {'title': 'Titolo'}
 
     def clean(self):
         data = super().clean()

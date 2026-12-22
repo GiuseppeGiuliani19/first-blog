@@ -216,8 +216,8 @@ def send_pending(request):
 
 
 def posts(request):
-    """JSON feed of posts published in the last hour."""
-    recent = published().filter(published_date__gte=timezone.now() - datetime.timedelta(hours=1))
+    """JSON feed of the latest 20 posts published in the last hour."""
+    recent = published().filter(published_date__gte=timezone.now() - datetime.timedelta(hours=1))[:20]
     return JsonResponse([{
         'published_date': p.published_date, 'title': p.title, 'text': p.text,
         'author': p.author.username, 'hash': p.hash, 'TxId': p.TxId,
