@@ -6,3 +6,8 @@ myvenv/
 db.sqlite3
 /static
 staticfiles/
+
+# Chiavi e dati: mai nel repository
+.env
+*.sqlite3
+*.sqlite3-*

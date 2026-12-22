@@ -1,14 +1,13 @@
 import datetime
 
 from django.contrib import messages
-from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -16,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import CommentForm, PostForm, RegisterForm
 from .models import Comment, Like, Post
-from .security import blocked, record
+from .security import blocked, record, staff_only
 from .utils import ChainError
 
 
@@ -69,7 +68,7 @@ def post_detail(request, pk):
     post = get_object_or_404(Post, pk=pk)
     owner = post.author == request.user or request.user.is_staff
     if not post.published_date and not owner:
-        raise PermissionDenied
+        raise Http404  # non si dice nemmeno che la bozza esiste
     form = CommentForm(request.POST or None)
     if request.method == 'POST':
         if not request.user.is_authenticated:
@@ -178,7 +177,10 @@ def id_utente(request):
 
 @login_required
 def list_specific_user(request):
-    users = User.objects.filter(is_active=True).annotate(total=Count('post')).order_by('-total', 'username')
+    # Solo chi ha pubblicato: gli altri account e il numero di bozze restano privati
+    users = (User.objects.filter(is_active=True)
+             .annotate(total=Count('post', filter=Q(post__published_date__isnull=False)))
+             .filter(total__gt=0).order_by('-total', 'username'))
     return render(request, 'blog/user_stats.html', {'users': users})
 
 
@@ -195,7 +197,7 @@ def writeOnchain(request):
     return render(request, 'blog/onchain.html', {'posts': proofs})
 
 
-@staff_member_required
+@staff_only
 def send_pending(request):
     for post in published().filter(TxId=None):
         try:

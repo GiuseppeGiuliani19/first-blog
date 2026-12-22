@@ -21,6 +21,9 @@ I comandi sono per un server Linux: `gunicorn` non funziona su Windows.
 
     export DJANGO_DEBUG=0 DJANGO_SECRET_KEY=una-chiave-lunga-e-casuale DJANGO_ALLOWED_HOSTS=esempio.it
     export DJANGO_CSRF_ORIGINS=https://esempio.it
+    export ADMIN_PATH=uffici-7f3k            # indirizzo segreto dell'amministrazione; senza, è spenta
+    export ALERT_EMAIL=tu@esempio.it         # facoltativa: avvisi sui tentativi di accesso
+    export EMAIL_HOST=smtp.esempio.it EMAIL_USER=tu@esempio.it EMAIL_PASSWORD=la-password   # facoltative
     python manage.py collectstatic --noinput
     gunicorn mysite.wsgi
 
@@ -29,6 +32,9 @@ CSS e pannello di amministrazione li serve whitenoise; `gunicorn` va installato 
 ## Sicurezza
 
 - Chiavi e password stanno solo nelle variabili d'ambiente. Con `DJANGO_DEBUG=0` il sito non parte senza `DJANGO_SECRET_KEY`.
-- Dopo 10 password sbagliate in 15 minuti l'indirizzo viene bloccato, anche su `/admin/`. Il conteggio è in memoria: con più processi gunicorn vale per ogni processo, quindi in quel caso configura una cache condivisa (`CACHES`).
+- Nel database le password sono solo hash (PBKDF2): nessuno può leggerle, nemmeno chi gestisce il sito.
+- Dopo 5 password sbagliate in 15 minuti l'indirizzo viene bloccato. Dal sesto tentativo parte un avviso: lo vedono il titolare dell'account al prossimo accesso e l'amministrazione, e arriva per email se è configurata.
+- L'amministrazione risponde solo all'indirizzo scelto con `ADMIN_PATH`; tutte le pagine riservate danno «pagina non trovata» a chi non è autorizzato.
+- Le bozze le vede solo chi le ha scritte; l'elenco degli autori mostra solo chi ha pubblicato qualcosa.
 - Dietro un proxy imposta `BEHIND_PROXY=1`, altrimenti tutti i visitatori sembrano avere lo stesso indirizzo.
 - Il file `db.sqlite3` non va nel repository né in una cartella servita dal sito.
