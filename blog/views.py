@@ -5,20 +5,26 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .forms import PostForm, RegisterForm
-from .models import Like, Post
+from .forms import CommentForm, PostForm, RegisterForm
+from .models import Comment, Like, Post
 from .utils import ChainError
 
 
 def published():
     return (Post.objects.filter(published_date__isnull=False)
-            .select_related('author').prefetch_related('liked').order_by('-published_date'))
+            .select_related('author').prefetch_related('liked', 'comments').order_by('-published_date', '-pk'))
+
+
+def page_of(request, queryset):
+    return Paginator(queryset, 10).get_page(request.GET.get('page'))
 
 
 def own_post(request, pk):
@@ -42,14 +48,18 @@ def post_list(request):
             post.liked.add(request.user)
             like.value = 'Like'
         like.save()
+        # Torna alla pagina in cui si trovava il lettore
+        back = request.POST.get('next', '')
+        if url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}):
+            return redirect(back)
         return redirect('post_list')
-    return render(request, 'blog/post_list.html', {'posts': published()})
+    return render(request, 'blog/post_list.html', {'posts': page_of(request, published())})
 
 
 def search(request):
     query = (request.GET.get('q') or request.POST.get('searched') or '').strip()
-    results = published().filter(Q(title__icontains=query) | Q(text__icontains=query)) if query else []
-    return render(request, 'blog/search.html', {'searched': query, 'posts': results})
+    results = published().filter(Q(title__icontains=query) | Q(text__icontains=query)) if query else Post.objects.none()
+    return render(request, 'blog/search.html', {'searched': query, 'posts': page_of(request, results)})
 
 
 def post_detail(request, pk):
@@ -57,7 +67,30 @@ def post_detail(request, pk):
     owner = post.author == request.user or request.user.is_staff
     if not post.published_date and not owner:
         raise PermissionDenied
-    return render(request, 'blog/post_detail.html', {'post': post, 'owner': owner})
+    form = CommentForm(request.POST or None)
+    if request.method == 'POST':
+        if not request.user.is_authenticated:
+            return redirect('login')
+        if not post.published_date:
+            raise PermissionDenied
+        if form.is_valid():
+            comment = form.save(commit=False)
+            comment.post, comment.author = post, request.user
+            comment.save()
+            return redirect(f'{post.get_absolute_url()}#commento-{comment.pk}')
+    return render(request, 'blog/post_detail.html', {
+        'post': post, 'owner': owner, 'form': form, 'comments': post.comments.select_related('author')})
+
+
+@login_required
+@require_POST
+def comment_remove(request, pk):
+    """Può eliminarlo chi l'ha scritto, l'autore del post o un amministratore."""
+    comment = get_object_or_404(Comment.objects.select_related('post'), pk=pk)
+    if request.user.pk not in (comment.author_id, comment.post.author_id) and not request.user.is_staff:
+        raise PermissionDenied
+    comment.delete()
+    return redirect(comment.post)
 
 
 @login_required

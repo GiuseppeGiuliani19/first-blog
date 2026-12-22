@@ -5,11 +5,9 @@
   <h2><a href="{% url 'post_detail' post.pk %}">{{ post.title }}</a></h2>
   <p class="muted">{{ post.author }} · {{ post.published_date|date:'d/m/Y H:i' }}</p>
   <p>{{ post.text|truncatewords:60|linebreaksbr }}</p>
-  {% if user.is_authenticated %}
-  <form method="post" action="{% url 'post_list' %}">{% csrf_token %}<input type="hidden" name="post_id" value="{{ post.pk }}">
-    <button>{% if user in post.liked.all %}Togli like{% else %}👍 Mi piace{% endif %}</button></form>
-  {% endif %}
-  <strong>{{ post.liked.all|length }} like</strong>
+  {% include 'blog/_like.html' %}
+  <p><a href="{% url 'post_detail' post.pk %}#commenti">{{ post.comments.all|length }} commenti</a></p>
 </article>
 {% empty %}<div class="card">Nessun post pubblicato.</div>{% endfor %}
+{% include 'blog/_pages.html' with page=posts %}
 {% endblock %}

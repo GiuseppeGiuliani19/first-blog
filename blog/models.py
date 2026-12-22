@@ -2,6 +2,7 @@ import hashlib
 
 from django.contrib.auth.models import User
 from django.db import models
+from django.urls import reverse
 from django.utils import timezone
 
 from .utils import sendTransaction
@@ -33,6 +34,9 @@ class Post(models.Model):
         self.published_date = timezone.now()
         self.save()
 
+    def get_absolute_url(self):
+        return reverse('post_detail', args=[self.pk])
+
     def __str__(self):
         return self.title
 
@@ -49,5 +53,14 @@ class Like(models.Model):
         return str(self.post)
 
 
+class Comment(models.Model):
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='comments')
+    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    text = models.TextField(max_length=1000)
+    created_date = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        ordering = ['created_date', 'pk']
 
+    def __str__(self):
+        return f'{self.author}: {self.text[:40]}'

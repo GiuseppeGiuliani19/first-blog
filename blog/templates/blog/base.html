@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Blog</title>
+  <title>{% block title %}My Blog{% endblock %}</title>
+  <link rel="alternate" type="application/rss+xml" title="My Blog" href="{% url 'feed' %}">
   <link rel="stylesheet" href="{% static 'css/blog.css' %}">
 </head>
 <body>

@@ -4,7 +4,7 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 
-from .models import Post
+from .models import Comment, Post
 
 
 class PostForm(forms.ModelForm):
@@ -18,6 +18,14 @@ class PostForm(forms.ModelForm):
         if re.search('hack', f"{data.get('title', '')} {data.get('text', '')}", re.IGNORECASE):
             raise forms.ValidationError('Non puoi inserire la parola "hack" nei tuoi post.')
         return data
+
+
+class CommentForm(forms.ModelForm):
+    class Meta:
+        model = Comment
+        fields = ('text',)
+        labels = {'text': 'Il tuo commento'}
+        widgets = {'text': forms.Textarea(attrs={'rows': 3})}
 
 
 class RegisterForm(UserCreationForm):

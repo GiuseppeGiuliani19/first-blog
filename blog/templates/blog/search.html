@@ -4,5 +4,6 @@
 {% if searched %}
   {% for post in posts %}<div class="card post"><h2><a href="{% url 'post_detail' post.pk %}">{{ post.title }}</a></h2><p class="muted">{{ post.author }}</p><p>{{ post.text|truncatewords:40 }}</p></div>
   {% empty %}<div class="card">Nessun risultato per “{{ searched }}”.</div>{% endfor %}
+  {% include 'blog/_pages.html' with page=posts %}
 {% endif %}
 {% endblock %}
