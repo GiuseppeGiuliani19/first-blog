@@ -3,12 +3,15 @@ import datetime
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.contrib.auth.views import PasswordChangeView
+from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -222,3 +225,22 @@ def posts(request):
         'published_date': p.published_date, 'title': p.title, 'text': p.text,
         'author': p.author.username, 'hash': p.hash, 'TxId': p.TxId,
     } for p in recent], safe=False)
+
+
+class ChangePassword(SuccessMessageMixin, PasswordChangeView):
+    """Con il nostro modello: quello già pronto di Django mostra a tutti l'indirizzo dell'amministrazione."""
+    template_name = 'blog/form.html'
+    success_url = reverse_lazy('post_list')
+    success_message = 'Password cambiata.'
+    extra_context = {'title': 'Cambia password', 'button': 'Salva'}
+
+    def post(self, request, *args, **kwargs):
+        if blocked(request, 'password', 5):
+            messages.error(request, 'Troppi tentativi: riprova tra 15 minuti.')
+            return redirect('password_change')
+        return super().post(request, *args, **kwargs)
+
+    def form_invalid(self, form):
+        if 'old_password' in form.errors:
+            record(self.request, 'password', 15 * 60)
+        return super().form_invalid(form)

@@ -17,6 +17,7 @@
     <a href="{% url 'post_new' %}">Nuovo post</a>
     <a href="{% url 'post_draft_list' %}">Bozze</a>
     <a href="{% url 'list_specific_user' %}">Autori</a>
+    <a href="{% url 'password_change' %}">Cambia password</a>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button id="logout" class="link">Esci ({{ user.username }})</button></form>
   {% else %}
     <a href="{% url 'login' %}">Accedi</a><a href="{% url 'register' %}">Registrati</a>
