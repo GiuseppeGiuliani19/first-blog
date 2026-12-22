@@ -1,21 +1,10 @@
 {% extends 'blog/base.html' %}
 {% block content %}
-<p><br>Benvenuto al tutorial del mio blog!</br>
-Dopo aver fatto l'accesso o la registrazione, in alto a destra è presente un messaggio di benvenuto,dove è
-    possibile uscire dal proprio account.<br>Cliccare nella prima
-icona visibile per poter vedere i posts non pubblicati.</br><br>Cliccare nell'icona '+' per creare un nuovo post (non
-    è possibile scrivere la parola 'hack').</br>
-    Proseguendo in basso,abbiamo un menù,diviso in queste opzioni(sono degli
-    esercizi che ho fatto io stesso per avere più dimestichezza con python e django):<br>
--<strong>numero di post di ogni utente</strong>:ti porterà in una pagina in cui sarà viusalizzato il numero di post che ha
-scritto ogni utente.</br>
-    <br>-<strong>n. stringa</strong>: sarà visualizzato il numero di post in cui è contenuta una parola presa a caso.</br>
-<br>-<strong>trasferimento ropsten ethereum</strong>: in questo blog, ogni post pubblicato sarà trasferito nella ropsten di ethereum,
-tramite questa pagina potremmo vedere tutte gli hash e txid delle transazioni effettuate.</br>
-<br>-<strong>id utente</strong>: qui sarà visualizzato il numero id dell'utente.</br>
-<br>-<strong>ip</strong>: qui saranno visualizzati tutti i dati relativi alla posizione,all'ip dell'utente.</br>
-<br>-<strong>Home</strong>: il cuore della piattaforma dove sarà presente ogni post.</br>
-<br>-<strong>Tutorial</strong>: Questa pagina,puoi cliccarci quando vuoi.</br>
-    <br><strong>Buona permanenza!</strong></br>
-</p>
+<div class="card"><h2>Benvenuto nel mio blog</h2><ul>
+<li>Registrati e accedi per scrivere, mettere like e gestire i tuoi post.</li>
+<li>Un nuovo post nasce come bozza: aprilo e premi “Pubblica”. Non è ammessa la parola “hack”.</li>
+<li>Solo l'autore (o un amministratore) può modificare o eliminare un post.</li>
+<li>Nella pagina Blockchain trovi gli hash dei post registrati sulla testnet Sepolia.</li>
+<li><a href="{% url 'id_utente' %}">Il tuo id utente</a> · <a href="{% url 'string' %}">Quanti post contengono “post”</a></li>
+</ul></div>
 {% endblock %}

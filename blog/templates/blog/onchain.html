@@ -1,0 +1,9 @@
+{% extends 'blog/base.html' %}
+{% block content %}
+<div class="card scroll"><h2>Hash dei post su Ethereum (Sepolia)</h2>
+{% if posts %}<table><tr><th>Post</th><th>SHA-256</th><th>Transazione</th></tr>
+{% for p in posts %}<tr><td>{{ p.title }}</td><td>{{ p.hash|truncatechars:20 }}</td><td><a href="https://sepolia.etherscan.io/tx/{{ p.TxId }}">{{ p.TxId|truncatechars:20 }}</a></td></tr>{% endfor %}
+</table>{% else %}<p class="muted">Nessun post ancora registrato.</p>{% endif %}
+{% if user.is_staff %}<form method="post">{% csrf_token %}<button>Registra i post mancanti</button></form>{% endif %}
+</div>
+{% endblock %}

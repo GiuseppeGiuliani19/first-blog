@@ -1,8 +1,7 @@
+__pycache__/
 *.pyc
-*~
-/.vscode
-__pycache__
-venvdjango
+venv/
+myvenv/
+.idea/
 db.sqlite3
 /static
-.DS_Store

@@ -1,11 +1,10 @@
-from django.conf import settings
+import hashlib
+
+from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
-from django.conf import settings
+
 from .utils import sendTransaction
-import hashlib
-from django.contrib.auth.models import User
-from django.contrib.auth.models import AbstractUser, BaseUserManager
 
 
 class Post(models.Model):
@@ -25,8 +24,9 @@ class Post(models.Model):
         return self.liked.all().count()
 
     def writeOnchain(self):
-        self.hash = hashlib.sha256(self.text.encode('utf-8')).hexdigest()
-        self.TxId = sendTransaction(self.hash)
+        digest = hashlib.sha256(self.text.encode('utf-8')).hexdigest()
+        self.TxId = sendTransaction(digest)
+        self.hash = digest
         self.save()
 
     def publish(self):

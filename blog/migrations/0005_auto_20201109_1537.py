@@ -4,7 +4,7 @@ import datetime
 from django.conf import settings
 from django.db import migrations, models
 import django.db.models.deletion
-from django.utils.timezone import utc
+import datetime as _dt
 
 
 class Migration(migrations.Migration):
@@ -20,7 +20,7 @@ class Migration(migrations.Migration):
             fields=[
                 ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('content', models.TextField()),
-                ('date', models.DateTimeField(default=datetime.datetime(2020, 11, 9, 14, 37, 59, 81617, tzinfo=utc))),
+                ('date', models.DateTimeField(default=datetime.datetime(2020, 11, 9, 14, 37, 59, 81617, tzinfo=_dt.timezone.utc))),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
             ],
         ),
