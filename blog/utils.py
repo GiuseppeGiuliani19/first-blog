@@ -1,4 +1,7 @@
+import logging
 import os
+
+logger = logging.getLogger(__name__)
 
 
 class ChainError(Exception):
@@ -23,4 +26,6 @@ def sendTransaction(message):
         signed = account.sign_transaction(tx)
         return Web3.to_hex(w3.eth.send_raw_transaction(signed.raw_transaction))
     except Exception as error:
-        raise ChainError(f'Transazione non riuscita: {error}') from error
+        # Il testo dell'errore può contenere l'indirizzo del nodo con la chiave: resta solo nei log del server
+        logger.exception('Transazione non riuscita')
+        raise ChainError('Transazione non riuscita: i dettagli sono nei log del server.') from error

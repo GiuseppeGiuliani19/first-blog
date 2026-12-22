@@ -43,6 +43,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'blog.security.SecurityHeaders',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -86,6 +87,8 @@ DATABASES = {
 }
 
 
+AUTHENTICATION_BACKENDS = ['blog.security.ThrottledLogin', 'django.contrib.auth.backends.ModelBackend']
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
@@ -128,4 +131,8 @@ LOGOUT_REDIRECT_URL = "/"
 CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get('DJANGO_CSRF_ORIGINS', '').split(',') if o]
 if CSRF_TRUSTED_ORIGINS:
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Dietro un proxy (nginx, Render, ...) l'indirizzo del visitatore arriva in X-Forwarded-For
+BEHIND_PROXY = os.environ.get('BEHIND_PROXY', '0') == '1'

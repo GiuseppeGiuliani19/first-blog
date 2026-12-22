@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,6 +16,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import CommentForm, PostForm, RegisterForm
 from .models import Comment, Like, Post
+from .security import blocked, record
 from .utils import ChainError
 
 
@@ -39,8 +41,9 @@ def post_list(request):
         if not request.user.is_authenticated:
             return redirect('login')
         post_id = request.POST.get('post_id', '')
-        post = get_object_or_404(published(), pk=post_id if post_id.isdigit() else 0)
-        like, created = Like.objects.get_or_create(user=request.user, post=post)
+        post = get_object_or_404(published(), pk=post_id if post_id.isascii() and post_id.isdigit() else 0)
+        # Due clic simultanei possono aver creato due righe: ne basta una, senza errori
+        like = Like.objects.filter(user=request.user, post=post).first() or Like(user=request.user, post=post)
         if post.liked.filter(pk=request.user.pk).exists():
             post.liked.remove(request.user)
             like.value = 'Unlike'
@@ -73,7 +76,10 @@ def post_detail(request, pk):
             return redirect('login')
         if not post.published_date:
             raise PermissionDenied
-        if form.is_valid():
+        if blocked(request, 'comment', 20):
+            form.add_error(None, 'Troppi commenti in poco tempo: riprova tra qualche minuto.')
+        elif form.is_valid():
+            record(request, 'comment', 10 * 60)
             comment = form.save(commit=False)
             comment.post, comment.author = post, request.user
             comment.save()
@@ -127,7 +133,9 @@ def post_draft_list(request):
 @login_required
 @require_POST
 def post_publish(request, pk):
-    own_post(request, pk).publish()
+    post = own_post(request, pk)
+    if not post.published_date:  # ripubblicare non deve riportare in cima un post vecchio
+        post.publish()
     return redirect('post_detail', pk=pk)
 
 
@@ -140,10 +148,18 @@ def post_remove(request, pk):
 
 def register(request):
     form = RegisterForm(request.POST or None)
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        messages.success(request, 'Registrazione completata, ora accedi.')
-        return redirect('login')
+    if request.method == 'POST' and blocked(request, 'register', 10):
+        form.add_error(None, 'Troppe registrazioni da questo indirizzo: riprova più tardi.')
+    elif request.method == 'POST' and form.is_valid():
+        try:
+            with transaction.atomic():
+                form.save()
+        except IntegrityError:  # lo stesso nome inviato due volte nello stesso istante
+            form.add_error('username', 'Questo nome utente è già in uso.')
+        else:
+            record(request, 'register', 60 * 60)
+            messages.success(request, 'Registrazione completata, ora accedi.')
+            return redirect('login')
     return render(request, 'blog/form.html', {'form': form, 'title': 'Registrati', 'button': 'Crea account'})
 
 

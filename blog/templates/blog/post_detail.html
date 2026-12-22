@@ -10,7 +10,7 @@
   {% if owner %}
     <p><a id="upgrade" href="{% url 'post_edit' post.pk %}">Modifica</a></p>
     {% if not post.published_date %}<form method="post" action="{% url 'post_publish' post.pk %}">{% csrf_token %}<button id="publish">Pubblica</button></form>{% endif %}
-    <form method="post" action="{% url 'post_remove' post.pk %}" onsubmit="return confirm('Eliminare il post?')">{% csrf_token %}<button id="remove" class="link">Elimina</button></form>
+    <form method="post" action="{% url 'post_remove' post.pk %}" data-confirm="Eliminare il post?">{% csrf_token %}<button id="remove" class="link">Elimina</button></form>
   {% endif %}
 </article>
 {% if post.published_date %}
