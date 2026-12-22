@@ -1,0 +1,5 @@
+<div class="row">
+{% if user.is_authenticated %}<form method="post" action="{% url 'post_list' %}">{% csrf_token %}<input type="hidden" name="post_id" value="{{ post.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button>{% if user in post.liked.all %}Togli like{% else %}👍 Mi piace{% endif %}</button></form>{% endif %}
+<strong>{{ post.liked.all|length }} like</strong>
+</div>

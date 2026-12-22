@@ -1,0 +1,5 @@
+{% extends 'blog/base.html' %}
+{% block content %}
+<div class="card"><h2>Post per autore</h2><table><tr><th>Utente</th><th>Post</th></tr>
+{% for u in users %}<tr><td>{{ u.username }}</td><td>{{ u.total }}</td></tr>{% endfor %}</table></div>
+{% endblock %}

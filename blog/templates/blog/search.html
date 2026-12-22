@@ -1,16 +1,9 @@
 {% extends 'blog/base.html' %}
 {% block content %}
-    {% if searched %}
-         <h2>Stai cercando:<strong class="search"> {{ searched }} </strong> </h2>
-         <br/>
-         {% for title in search_title %}
-          <div class="post">
-                    </div>
-             <h2>{{ title.title }}</h2>autore: {{title.author}}
-                        <p>data creazione: {{ title.published_date}} </p>
-                    <p>{{ title.text|linebreaksbr }}</p>
-         {% endfor %}
-    {% else %}
-         <h1>Non hai scritto nulla nella barra di ricerca!</h1>
-    {% endif %}
+<div class="card"><form method="get"><input type="search" name="q" value="{{ searched }}" placeholder="Cerca nel titolo o nel testo"><button>Cerca</button></form></div>
+{% if searched %}
+  {% for post in posts %}<div class="card post"><h2><a href="{% url 'post_detail' post.pk %}">{{ post.title }}</a></h2><p class="muted">{{ post.author }}</p><p>{{ post.text|truncatewords:40 }}</p></div>
+  {% empty %}<div class="card">Nessun risultato per “{{ searched }}”.</div>{% endfor %}
+  {% include 'blog/_pages.html' with page=posts %}
+{% endif %}
 {% endblock %}

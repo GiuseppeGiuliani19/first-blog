@@ -1,0 +1,5 @@
+{% if page.paginator.num_pages > 1 %}<nav class="pages" aria-label="Pagine">
+{% if page.has_previous %}<a href="?{% if searched %}q={{ searched|urlencode }}&amp;{% endif %}page={{ page.previous_page_number }}">← Più recenti</a>{% endif %}
+<span class="muted">Pagina {{ page.number }} di {{ page.paginator.num_pages }}</span>
+{% if page.has_next %}<a href="?{% if searched %}q={{ searched|urlencode }}&amp;{% endif %}page={{ page.next_page_number }}">Meno recenti →</a>{% endif %}
+</nav>{% endif %}

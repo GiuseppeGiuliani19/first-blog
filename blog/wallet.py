@@ -1,20 +1,12 @@
-from web3 import Web3
+"""Crea un wallet di prova senza collegarsi a nessun nodo:  python blog/wallet.py
 
-w3 = Web3(Web3.HTTPProvider('https://ropsten.infura.io/v3/5ce9ad5357d449778730d2fbad3d6de9'))
-account = w3.eth.account.create()
-privateKey = account.privateKey.hex()
-address = account.address
-print(f'Your address:{address} \n Your Key: {privateKey}')
-# address = ''
-# privateKey = ''
-# nonce = w3.eth.getTransactionCount(address)
-# gasPrice = w3.eth.gasPrice
-# value = w3.towei(0, 'ether')
-# signedTx = w3.eth.account.signTransaction(dict(
-#     nonce=nonce,
-#     gasPrice=gasPrice,
-#     gas=100000,
-#     to='0x0000000000000000000000000000000000000000',
-#     value=value,
-#     data=message.encode('utf-8')
-# ), privateKey)
+La chiave privata compare solo qui a schermo: copiala in ETH_PRIVATE_KEY, mai in un file del repository,
+e usala soltanto sulla rete di prova Sepolia.
+"""
+
+if __name__ == '__main__':
+    from eth_account import Account  # installato insieme a web3
+
+    account = Account.create()
+    print('Indirizzo:', account.address)
+    print('Chiave privata:', '0x' + account.key.hex().removeprefix('0x'))

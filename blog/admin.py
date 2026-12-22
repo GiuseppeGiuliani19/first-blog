@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Post, Like
+from .models import Comment, Like, Post
 
 class PostAdmin(admin.ModelAdmin):
     list_display = ["__str__", "published_date"]
@@ -13,3 +13,9 @@ class PostAdmin(admin.ModelAdmin):
 
 admin.site.register(Post, PostAdmin)
 admin.site.register(Like)
+
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    list_display = ["author", "post", "created_date"]
+    search_fields = ["text"]

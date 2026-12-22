@@ -1,20 +1,27 @@
 {% extends 'blog/base.html' %}
-
+{% block title %}{{ post.title }} · My Blog{% endblock %}
 {% block content %}
-    <div class="post">
-        {% if post.published_date %}
-              <div class="date">
-                  {{ post.published_date }}
-              </div>
-        {% else %}
-              <a id='publish' class="btn btn-default" href="{% url 'post_publish' pk=post.pk %}">Publish</a>
-        {% endif %}
-        {% if user.is_authenticated %}
-        <a id='remove' class="btn btn-default" href="{% url 'post_remove' pk=post.pk %}"><span class="glyphicon glyphicon-remove"></span></a>
-        <a id="upgrade" class="btn btn-default" href="{% url 'post_edit' pk=post.pk %}"><span class="glyphicon glyphicon-pencil"></span></a>
-        {% endif %}
-        <p> Author: {{ post.author }} </p>
-        <h2>{{ post.title }}</h2>
-        <p>{{ post.text|linebreaksbr }}</p>
-    </div>
+<article class="card post">
+  <h2>{{ post.title }}</h2>
+  <p class="muted">{{ post.author }} · {% if post.published_date %}{{ post.published_date|date:'d/m/Y H:i' }}{% else %}bozza{% endif %}</p>
+  <p>{{ post.text|linebreaksbr }}</p>
+  {% if post.TxId %}<p class="muted">Transazione: <a href="https://sepolia.etherscan.io/tx/{{ post.TxId }}">{{ post.TxId|truncatechars:20 }}</a></p>{% endif %}
+  {% if post.published_date %}{% include 'blog/_like.html' %}{% endif %}
+  {% if owner %}
+    <p><a id="upgrade" href="{% url 'post_edit' post.pk %}">Modifica</a></p>
+    {% if not post.published_date %}<form method="post" action="{% url 'post_publish' post.pk %}">{% csrf_token %}<button id="publish">Pubblica</button></form>{% endif %}
+    <form method="post" action="{% url 'post_remove' post.pk %}" data-confirm="Eliminare il post?">{% csrf_token %}<button id="remove" class="link">Elimina</button></form>
+  {% endif %}
+</article>
+{% if post.published_date %}
+<section class="card" id="commenti"><h3>Commenti ({{ comments|length }})</h3>
+{% for comment in comments %}<div class="comment" id="commento-{{ comment.pk }}">
+  <p class="muted">{{ comment.author }} · {{ comment.created_date|date:'d/m/Y H:i' }}</p>
+  <p>{{ comment.text|linebreaksbr }}</p>
+  {% if user == comment.author or owner %}<form method="post" action="{% url 'comment_remove' comment.pk %}">{% csrf_token %}<button class="link">Elimina</button></form>{% endif %}
+</div>{% empty %}<p class="muted">Ancora nessun commento.</p>{% endfor %}
+{% if user.is_authenticated %}<form method="post">{% csrf_token %}{{ form.as_p }}<button>Commenta</button></form>
+{% else %}<p><a href="{% url 'login' %}?next={{ request.path }}">Accedi</a> per commentare.</p>{% endif %}
+</section>
+{% endif %}
 {% endblock %}

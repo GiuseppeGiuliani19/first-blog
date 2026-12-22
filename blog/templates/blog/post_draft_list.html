@@ -1,11 +1,8 @@
 {% extends 'blog/base.html' %}
-
 {% block content %}
-    {% for post in posts %}
-        <div class="post">
-            <p class="date">created: {{ post.created_date|date:'d-m-Y' }}</p>
-            <h1><a href="{% url 'post_detail' pk=post.pk %}">{{ post.title }}</a></h1>
-            <p>{{ post.text|truncatechars:200 }}</p>
-        </div>
-    {% endfor %}
+<h2>Le tue bozze</h2>
+{% for post in posts %}
+<div class="card post"><h2><a href="{% url 'post_detail' post.pk %}">{{ post.title }}</a></h2>
+<p class="muted">creata il {{ post.created_date|date:'d/m/Y' }}</p><p>{{ post.text|truncatechars:200 }}</p></div>
+{% empty %}<div class="card">Nessuna bozza.</div>{% endfor %}
 {% endblock %}
