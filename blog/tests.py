@@ -8,10 +8,12 @@ from django.contrib.auth.models import User
 from django.core import mail
 from django.core.cache import cache
 from django.db import IntegrityError, connection
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.utils import timezone
 
+from . import accessi
 from .models import AccessAlert, Comment, FailedLogin, Like, Post
+from .security import blocked, record
 
 
 class BlogTests(TestCase):
@@ -91,6 +93,38 @@ class BlogTests(TestCase):
         page = self.client.get('/feed/')
         self.assertContains(page, 'Ciao')
         self.assertNotContains(page, 'Bozza')
+
+    def test_feed_survives_control_characters(self):
+        Post.objects.create(author=self.a, title='Strano\x08titolo', text='testo\x0bstrano', published_date=timezone.now())
+        self.assertContains(self.client.get('/feed/'), 'Stranotitolo')
+
+    def test_new_posts_are_limited(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.client.force_login(self.b)
+        for n in range(21):
+            page = self.client.post('/post/new/', {'title': f'Post {n}', 'text': 'x'})
+        self.assertContains(page, 'Troppi post')
+        self.assertEqual(Post.objects.filter(author=self.b).count(), 20)
+
+    def test_sending_to_the_chain_keeps_later_changes(self):
+        gone = Post.objects.create(author=self.a, title='Via', text='x', published_date=timezone.now())
+
+        def slow_network(digest):  # mentre la rete risponde, l'autore corregge un post ed elimina l'altro
+            Post.objects.filter(pk=self.post.pk).update(text='corretto')
+            Post.objects.filter(pk=gone.pk).delete()
+            return '0x' + '1' * 64
+
+        with patch('blog.models.sendTransaction', slow_network):
+            self.post.writeOnchain()
+            gone.writeOnchain()
+        self.post.refresh_from_db()
+        self.assertEqual((self.post.text, self.post.TxId), ('corretto', None))
+        self.assertFalse(Post.objects.filter(pk=gone.pk).exists())
+        with patch('blog.models.sendTransaction', return_value='0x' + '2' * 64):
+            self.post.writeOnchain()
+        self.post.refresh_from_db()
+        self.assertEqual((self.post.TxId, len(self.post.hash)), ('0x' + '2' * 64, 64))
 
     def test_like_returns_to_the_same_page_but_not_outside(self):
         self.client.login(username='b', password='pw-Test-12345')
@@ -175,6 +209,34 @@ class SecurityTests(TestCase):
             self.wrong_login(6, username='PasswordScrittaQui!')
         self.assertIn('203.0.113.9', log.output[0])
         self.assertNotIn('PasswordScrittaQui!', ''.join(log.output))
+
+    def test_guessing_usernames_is_limited(self):
+        data = {'username': 'capo', 'email': 'x@example.com', 'password1': 'a', 'password2': 'b'}
+        for _ in range(20):
+            self.assertContains(self.client.post('/register/', data), 'già presente')
+        page = self.client.post('/register/', data)
+        self.assertContains(page, 'Troppe registrazioni')
+        self.assertNotContains(page, 'già presente')
+
+    def test_limits_are_shared_between_processes(self):
+        request = RequestFactory().get('/')
+        for _ in range(3):
+            record(request, 'prova', 600)
+        cache.clear()  # un altro processo non vede la memoria di questo
+        self.assertTrue(blocked(request, 'prova', 3))
+        self.assertFalse(blocked(request, 'altra', 3))
+
+    def test_one_ipv6_network_counts_as_one_address(self):
+        for n in range(1, 6):  # sempre la stessa connessione, ogni volta con un indirizzo diverso
+            self.wrong_login(1, ip=f'2001:db8:0:1::{n}')
+        good = {'username': 'capo', 'password': 'pw-Test-12345'}
+        for ip, status in (('2001:db8:0:1:aaaa::9', 200), ('2001:db8:0:2::1', 302)):
+            self.assertEqual(self.client.post('/login/', good, REMOTE_ADDR=ip).status_code, status, ip)
+
+    def test_address_used_for_the_limits(self):
+        for ip, counted in (('203.0.113.5', '203.0.113.5'), ('::ffff:203.0.113.5', '203.0.113.5'),
+                            ('2001:db8:0:1:2:3:4:5', '2001:db8:0:1::/64'), ('non-un-indirizzo', 'non-un-indirizzo'), ('', '')):
+            self.assertEqual(accessi.client_ip(RequestFactory().get('/', REMOTE_ADDR=ip)), counted)
 
     def test_many_addresses_against_one_account_raise_the_alert(self):
         with self.assertLogs('accessi', 'WARNING'):

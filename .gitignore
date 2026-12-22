@@ -9,5 +9,7 @@ staticfiles/
 
 # Chiavi e dati: mai nel repository
 .env
+.env.*
+!.env.example
 *.sqlite3
 *.sqlite3-*

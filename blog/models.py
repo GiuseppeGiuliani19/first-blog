@@ -26,9 +26,9 @@ class Post(models.Model):
 
     def writeOnchain(self):
         digest = hashlib.sha256(self.text.encode('utf-8')).hexdigest()
-        self.TxId = sendTransaction(digest)
-        self.hash = digest
-        self.save()
+        tx = sendTransaction(digest)
+        # La rete può metterci molto: se nel frattempo il testo è cambiato o il post non c'è più, non si tocca nulla
+        Post.objects.filter(pk=self.pk, text=self.text).update(TxId=tx, hash=digest)
 
     def publish(self):
         self.published_date = timezone.now()
@@ -89,3 +89,12 @@ class AccessAlert(models.Model):
 
     def __str__(self):
         return f'{self.username} da {self.ip}'
+
+
+class Attempt(models.Model):
+    """Invii recenti per limitare gli abusi. L'indirizzo è salvato solo cifrato e si toglie alla scadenza."""
+    key = models.CharField(max_length=64)
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['key', 'expires_at'])]
